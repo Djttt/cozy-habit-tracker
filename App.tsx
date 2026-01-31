@@ -1,7 +1,11 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { EditorSidebar } from './components/EditorSidebar';
 import { TrackerSheet } from './components/TrackerSheet';
-import { TrackerConfig, Language, TRANSLATIONS } from './types';
+import { LibraryPanel } from './components/LibraryPanel';
+import { SaveTrackerModal } from './components/SaveTrackerModal';
+import { TrackerPreviewModal } from './components/TrackerPreviewModal';
+import { useLibrary } from './hooks/useLibrary';
+import { TrackerConfig, Language, TRANSLATIONS, SavedTracker } from './types';
 import { X, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 
 const INITIAL_CONFIG: TrackerConfig = {
@@ -33,6 +37,24 @@ function App() {
     const [lang, setLang] = useState<Language>('zh');
     const [zoomScale, setZoomScale] = useState<number>(DEFAULT_ZOOM);
     const previewRef = useRef<HTMLElement>(null);
+
+    // Library hook
+    const {
+        library,
+        createFolder,
+        renameFolder,
+        deleteFolder,
+        saveTracker,
+        deleteTracker,
+        getTrackersInFolder,
+        getSubfolders,
+        getFolderById,
+    } = useLibrary();
+
+    // Library UI State
+    const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+    const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
+    const [previewTracker, setPreviewTracker] = useState<SavedTracker | null>(null);
 
     // Milestone Modal State
     const [milestoneModal, setMilestoneModal] = useState<{
@@ -83,6 +105,31 @@ function App() {
     const zoomOut = () => setZoomScale(prev => Math.max(MIN_ZOOM, prev - ZOOM_STEP));
     const resetZoom = () => setZoomScale(DEFAULT_ZOOM);
 
+    // Library handlers
+    const handleOpenLibrary = () => setIsLibraryOpen(true);
+    const handleCloseLibrary = () => setIsLibraryOpen(false);
+    const handleOpenSaveModal = () => setIsSaveModalOpen(true);
+    const handleCloseSaveModal = () => setIsSaveModalOpen(false);
+
+    const handleLoadTracker = (trackerConfig: TrackerConfig) => {
+        setConfig(trackerConfig);
+        setIsLibraryOpen(false);
+        setPreviewTracker(null);
+    };
+
+    const handleSaveTracker = (name: string, folderId: string | null) => {
+        saveTracker(name, config, folderId);
+        setIsSaveModalOpen(false);
+    };
+
+    const handlePreviewTracker = (tracker: SavedTracker) => {
+        setPreviewTracker(tracker);
+    };
+
+    const handleClosePreview = () => {
+        setPreviewTracker(null);
+    };
+
     return (
         <div className="flex flex-col lg:flex-row h-screen bg-gray-100 overflow-hidden app-wrapper font-sans text-gray-900">
 
@@ -93,6 +140,8 @@ function App() {
                 onPrint={handlePrint}
                 lang={lang}
                 setLang={setLang}
+                onOpenLibrary={handleOpenLibrary}
+                onSaveToLibrary={handleOpenSaveModal}
             />
 
             {/* Preview Area */}
@@ -223,6 +272,47 @@ function App() {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* Library Panel */}
+            {isLibraryOpen && (
+                <LibraryPanel
+                    lang={lang}
+                    trackers={library.trackers}
+                    folders={library.folders}
+                    onLoadTracker={handleLoadTracker}
+                    onPreviewTracker={handlePreviewTracker}
+                    onDeleteTracker={deleteTracker}
+                    onDeleteFolder={deleteFolder}
+                    onRenameFolder={renameFolder}
+                    onCreateFolder={createFolder}
+                    onClose={handleCloseLibrary}
+                    getTrackersInFolder={getTrackersInFolder}
+                    getSubfolders={getSubfolders}
+                    getFolderById={getFolderById}
+                />
+            )}
+
+            {/* Save to Library Modal */}
+            {isSaveModalOpen && (
+                <SaveTrackerModal
+                    lang={lang}
+                    folders={library.folders}
+                    defaultName={config.title}
+                    onSave={handleSaveTracker}
+                    onClose={handleCloseSaveModal}
+                    onCreateFolder={createFolder}
+                />
+            )}
+
+            {/* Tracker Preview Modal */}
+            {previewTracker && (
+                <TrackerPreviewModal
+                    lang={lang}
+                    tracker={previewTracker}
+                    onLoad={handleLoadTracker}
+                    onClose={handleClosePreview}
+                />
             )}
 
         </div>

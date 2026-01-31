@@ -79,7 +79,7 @@ export const TRANSLATIONS = {
     bgUploadHint: "Recommended ratio ~1.4:1 (A4 Landscape)",
     printBtn: "Print / Save PDF",
     previewMode: "Preview Mode • A4 Landscape",
-    
+
     // Milestones
     addMilestoneTitle: "Add Milestone",
     addMilestoneDesc: "Add a deadline or note for Day",
@@ -173,5 +173,103 @@ export const THEMES = {
   minimal: {
     bg: 'bg-white',
     text: 'text-gray-900',
+  }
+};
+
+// Library types for saved trackers
+export interface SavedTracker {
+  id: string;
+  name: string;
+  config: TrackerConfig;
+  folderId: string | null; // null means root level
+  createdAt: number;
+  updatedAt: number;
+  thumbnail?: string; // Optional base64 thumbnail
+}
+
+export interface Folder {
+  id: string;
+  name: string;
+  parentId: string | null; // null means root level
+  color: string;
+  createdAt: number;
+}
+
+export interface LibraryState {
+  trackers: SavedTracker[];
+  folders: Folder[];
+}
+
+// Library translations
+export const LIBRARY_TRANSLATIONS = {
+  en: {
+    library: "My Library",
+    libraryDesc: "Your saved tracker templates",
+    newFolder: "New Folder",
+    folderName: "Folder Name",
+    folderNamePlaceholder: "e.g. Work Habits",
+    saveToLibrary: "Save to Library",
+    saveAs: "Save As",
+    trackerName: "Tracker Name",
+    trackerNamePlaceholder: "e.g. Morning Routine Tracker",
+    selectFolder: "Select Folder",
+    rootFolder: "Root (No Folder)",
+    openLibrary: "Open Library",
+    closeLibrary: "Close Library",
+    loadTracker: "Load",
+    deleteTracker: "Delete",
+    deleteFolder: "Delete Folder",
+    renameFolder: "Rename",
+    editTracker: "Edit",
+    exportPdf: "Export PDF",
+    print: "Print",
+    confirmDelete: "Are you sure you want to delete this?",
+    confirmDeleteFolder: "Delete this folder and all its contents?",
+    noTrackers: "No saved trackers yet",
+    noTrackersHint: "Design a tracker and save it to your library!",
+    savedSuccess: "Saved successfully!",
+    deletedSuccess: "Deleted successfully!",
+    lastModified: "Last modified",
+    created: "Created",
+    back: "Back",
+    allTrackers: "All Trackers",
+    emptyFolder: "This folder is empty",
+    save: "Save",
+    cancel: "Cancel",
+  },
+  zh: {
+    library: "我的打卡表库",
+    libraryDesc: "已保存的打卡表模板",
+    newFolder: "新建文件夹",
+    folderName: "文件夹名称",
+    folderNamePlaceholder: "例如：工作习惯",
+    saveToLibrary: "保存到库",
+    saveAs: "另存为",
+    trackerName: "打卡表名称",
+    trackerNamePlaceholder: "例如：早起打卡表",
+    selectFolder: "选择文件夹",
+    rootFolder: "根目录（无文件夹）",
+    openLibrary: "打开打卡表库",
+    closeLibrary: "关闭库",
+    loadTracker: "加载",
+    deleteTracker: "删除",
+    deleteFolder: "删除文件夹",
+    renameFolder: "重命名",
+    editTracker: "编辑",
+    exportPdf: "导出 PDF",
+    print: "打印",
+    confirmDelete: "确定要删除吗？",
+    confirmDeleteFolder: "删除此文件夹及其所有内容？",
+    noTrackers: "暂无保存的打卡表",
+    noTrackersHint: "设计一个打卡表并保存到库中吧！",
+    savedSuccess: "保存成功！",
+    deletedSuccess: "删除成功！",
+    lastModified: "最后修改",
+    created: "创建于",
+    back: "返回",
+    allTrackers: "全部打卡表",
+    emptyFolder: "此文件夹为空",
+    save: "保存",
+    cancel: "取消",
   }
 };
