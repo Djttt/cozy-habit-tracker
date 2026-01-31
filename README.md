@@ -6,6 +6,7 @@
 
 *   **现代化技术栈**: 使用最新的 React 19 和 TypeScript 构建，确保高性能和类型安全。
 *   **极速开发体验**: 基于 Vite，提供秒级的启动和热更新体验。
+*   **跨平台桌面应用**: 支持 Electron 打包，可生成 macOS、Windows 和 Linux 原生应用。
 *   **精美图标**: 集成 `lucide-react` 图标库，提供直观的视觉反馈。
 *   **便捷管理**: 提供方便的后台启动和停止脚本，便于服务器部署或长时间运行。
 
@@ -13,6 +14,7 @@
 
 *   **核心框架**: [React 19](https://react.dev/)
 *   **构建工具**: [Vite](https://vitejs.dev/)
+*   **桌面应用**: [Electron](https://www.electronjs.org/)
 *   **编程语言**: [TypeScript](https://www.typescriptlang.org/)
 *   **UI 图标**: [Lucide React](https://lucide.dev/)
 
@@ -72,13 +74,65 @@ npm run dev
 tail -f app.log
 ```
 
+## �️ 桌面应用 (Electron)
+
+本项目支持打包为跨平台桌面应用。
+
+### 开发模式
+
+以 Electron 桌面应用方式运行开发版本：
+
+```bash
+npm run electron:dev
+```
+
+这将同时启动 Vite 开发服务器和 Electron 窗口，支持热更新。
+
+### 构建桌面应用
+
+#### 构建当前平台
+
+```bash
+npm run electron:build
+```
+
+#### 构建特定平台
+
+```bash
+# 构建 macOS 版本 (需要在 macOS 上运行)
+npm run electron:build:mac
+
+# 构建 Windows 版本
+npm run electron:build:win
+
+# 构建 Linux 版本
+npm run electron:build:linux
+
+# 构建所有平台 (需要相应的系统环境)
+npm run electron:build:all
+```
+
+构建完成后，安装包将输出到 `release/` 目录：
+
+| 平台 | 输出格式 |
+|------|----------|
+| macOS | `.dmg`, `.zip` |
+| Windows | `.exe` (安装包), `.exe` (便携版) |
+| Linux | `.AppImage`, `.deb`, `.rpm` |
+
+
 ## 📂 项目结构
 
 ```
 cozy-habit-tracker/
+├── build/            # 构建资源 (图标等)
 ├── components/       # React 组件目录
+├── electron/         # Electron 主进程文件
+│   ├── main.js       # Electron 主进程入口
+│   └── preload.js    # 预加载脚本
 ├── node_modules/     # 项目依赖
 ├── public/           # 静态资源文件
+├── release/          # Electron 构建输出目录
 ├── App.tsx           # 主应用组件
 ├── index.html        # 入口 HTML 文件
 ├── package.json      # 项目配置与依赖管理
