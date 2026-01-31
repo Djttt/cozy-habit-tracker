@@ -17,6 +17,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
         isMac: process.platform === 'darwin',
         isWindows: process.platform === 'win32',
         isLinux: process.platform === 'linux',
+    },
+
+    // Library file system operations
+    library: {
+        // Get the library storage path
+        getPath: () => ipcRenderer.invoke('get-library-path'),
+
+        // Read library data from file
+        read: () => ipcRenderer.invoke('read-library'),
+
+        // Write library data to file
+        write: (data) => ipcRenderer.invoke('write-library', data),
     }
 });
 

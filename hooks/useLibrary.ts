@@ -1,7 +1,26 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { LibraryState, SavedTracker, Folder, TrackerConfig } from '../types';
 
 const STORAGE_KEY = 'cozy-habit-tracker-library';
+
+// Type declaration for Electron API
+declare global {
+    interface Window {
+        electronAPI?: {
+            isElectron: boolean;
+            library: {
+                getPath: () => Promise<string>;
+                read: () => Promise<LibraryState>;
+                write: (data: LibraryState) => Promise<{ success: boolean; error?: string }>;
+            };
+        };
+    }
+}
+
+// Check if running in Electron
+const isElectron = () => {
+    return typeof window !== 'undefined' && window.electronAPI?.isElectron === true;
+};
 
 // Generate unique ID
 const generateId = () => `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
@@ -21,30 +40,72 @@ const FOLDER_COLORS = [
 export function useLibrary() {
     const [library, setLibrary] = useState<LibraryState>({ trackers: [], folders: [] });
     const [isLoaded, setIsLoaded] = useState(false);
+    const [storagePath, setStoragePath] = useState<string | null>(null);
+    const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-    // Load library from localStorage on mount
+    // Load library on mount
     useEffect(() => {
-        try {
-            const stored = localStorage.getItem(STORAGE_KEY);
-            if (stored) {
-                const parsed = JSON.parse(stored) as LibraryState;
-                setLibrary(parsed);
+        const loadLibrary = async () => {
+            try {
+                if (isElectron() && window.electronAPI?.library) {
+                    // Load from file system in Electron
+                    const data = await window.electronAPI.library.read();
+                    setLibrary(data);
+
+                    // Get storage path for display
+                    const path = await window.electronAPI.library.getPath();
+                    setStoragePath(path);
+                    console.log('Library loaded from file:', path);
+                } else {
+                    // Fallback to localStorage in browser
+                    const stored = localStorage.getItem(STORAGE_KEY);
+                    if (stored) {
+                        const parsed = JSON.parse(stored) as LibraryState;
+                        setLibrary(parsed);
+                    }
+                    console.log('Library loaded from localStorage');
+                }
+            } catch (error) {
+                console.error('Failed to load library:', error);
             }
-        } catch (error) {
-            console.error('Failed to load library:', error);
-        }
-        setIsLoaded(true);
+            setIsLoaded(true);
+        };
+
+        loadLibrary();
     }, []);
 
-    // Save library to localStorage whenever it changes
+    // Save library whenever it changes (debounced)
     useEffect(() => {
-        if (isLoaded) {
+        if (!isLoaded) return;
+
+        // Clear any pending save
+        if (saveTimeoutRef.current) {
+            clearTimeout(saveTimeoutRef.current);
+        }
+
+        // Debounce saves by 500ms
+        saveTimeoutRef.current = setTimeout(async () => {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(library));
+                if (isElectron() && window.electronAPI?.library) {
+                    // Save to file system in Electron
+                    const result = await window.electronAPI.library.write(library);
+                    if (!result.success) {
+                        console.error('Failed to save library to file:', result.error);
+                    }
+                } else {
+                    // Fallback to localStorage in browser
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(library));
+                }
             } catch (error) {
                 console.error('Failed to save library:', error);
             }
-        }
+        }, 500);
+
+        return () => {
+            if (saveTimeoutRef.current) {
+                clearTimeout(saveTimeoutRef.current);
+            }
+        };
     }, [library, isLoaded]);
 
     // Create a new folder
@@ -178,6 +239,7 @@ export function useLibrary() {
     return {
         library,
         isLoaded,
+        storagePath, // New: path to the library file (null if using localStorage)
         createFolder,
         renameFolder,
         deleteFolder,
