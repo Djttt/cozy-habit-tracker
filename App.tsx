@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { EditorSidebar } from './components/EditorSidebar';
 import { TrackerSheet } from './components/TrackerSheet';
 import { TrackerConfig, Language, TRANSLATIONS } from './types';
-import { X } from 'lucide-react';
+import { X, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 
 const INITIAL_CONFIG: TrackerConfig = {
     title: "早起打卡挑战",
@@ -22,9 +22,17 @@ const INITIAL_CONFIG: TrackerConfig = {
     milestones: {}
 };
 
+// Zoom constraints
+const MIN_ZOOM = 0.3;
+const MAX_ZOOM = 2.0;
+const ZOOM_STEP = 0.1;
+const DEFAULT_ZOOM = 0.8;
+
 function App() {
     const [config, setConfig] = useState<TrackerConfig>(INITIAL_CONFIG);
     const [lang, setLang] = useState<Language>('zh');
+    const [zoomScale, setZoomScale] = useState<number>(DEFAULT_ZOOM);
+    const previewRef = useRef<HTMLElement>(null);
 
     // Milestone Modal State
     const [milestoneModal, setMilestoneModal] = useState<{
@@ -60,6 +68,21 @@ function App() {
         setMilestoneModal({ isOpen: false, dayIndex: null, text: '' });
     };
 
+    // Handle wheel zoom on preview area
+    const handleWheel = useCallback((e: React.WheelEvent<HTMLElement>) => {
+        // Only zoom when Ctrl/Cmd is pressed or on trackpad pinch (which triggers wheel with ctrlKey)
+        if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP;
+            setZoomScale(prev => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, prev + delta)));
+        }
+    }, []);
+
+    // Zoom control functions
+    const zoomIn = () => setZoomScale(prev => Math.min(MAX_ZOOM, prev + ZOOM_STEP));
+    const zoomOut = () => setZoomScale(prev => Math.max(MIN_ZOOM, prev - ZOOM_STEP));
+    const resetZoom = () => setZoomScale(DEFAULT_ZOOM);
+
     return (
         <div className="flex flex-col lg:flex-row h-screen bg-gray-100 overflow-hidden app-wrapper font-sans text-gray-900">
 
@@ -73,11 +96,49 @@ function App() {
             />
 
             {/* Preview Area */}
-            <main className="flex-grow overflow-auto p-4 lg:p-12 flex items-center justify-center bg-stone-200 relative print:p-0 print:m-0 print:overflow-visible">
+            <main
+                ref={previewRef}
+                className="flex-grow overflow-auto p-4 lg:p-12 flex items-center justify-center bg-stone-200 relative print:p-0 print:m-0 print:overflow-visible"
+                onWheel={handleWheel}
+            >
+
+                {/* Zoom Controls */}
+                <div className="absolute top-4 left-4 flex items-center gap-2 bg-white/90 backdrop-blur-sm px-3 py-2 rounded-xl shadow-md print:hidden z-10">
+                    <button
+                        onClick={zoomOut}
+                        className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-600 hover:text-stone-800 transition-colors"
+                        title={lang === 'zh' ? '缩小 (Ctrl + 滚轮)' : 'Zoom Out (Ctrl + Scroll)'}
+                    >
+                        <ZoomOut className="w-4 h-4" />
+                    </button>
+                    <span className="text-sm font-medium text-stone-600 min-w-[3.5rem] text-center">
+                        {Math.round(zoomScale * 100)}%
+                    </span>
+                    <button
+                        onClick={zoomIn}
+                        className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-600 hover:text-stone-800 transition-colors"
+                        title={lang === 'zh' ? '放大 (Ctrl + 滚轮)' : 'Zoom In (Ctrl + Scroll)'}
+                    >
+                        <ZoomIn className="w-4 h-4" />
+                    </button>
+                    <div className="w-px h-4 bg-stone-300 mx-1" />
+                    <button
+                        onClick={resetZoom}
+                        className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-600 hover:text-stone-800 transition-colors"
+                        title={lang === 'zh' ? '重置缩放' : 'Reset Zoom'}
+                    >
+                        <RotateCcw className="w-4 h-4" />
+                    </button>
+                </div>
 
                 {/* Helper text for screen view only */}
                 <div className="absolute top-4 right-4 text-stone-500 text-sm bg-white/80 px-3 py-1 rounded-full shadow-sm print:hidden pointer-events-none">
                     {t.previewMode}
+                </div>
+
+                {/* Zoom hint */}
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-stone-400 text-xs bg-white/70 px-3 py-1.5 rounded-full shadow-sm print:hidden pointer-events-none">
+                    {lang === 'zh' ? '按住 Ctrl/⌘ + 滚轮缩放' : 'Hold Ctrl/⌘ + Scroll to zoom'}
                 </div>
 
                 {/* 
@@ -89,22 +150,16 @@ function App() {
                 <div className="relative w-full max-w-[1200px] flex items-center justify-center print:static print:block print:w-auto print:h-auto">
                     <div
                         id="print-area"
-                        className="bg-white shadow-2xl transition-all duration-300 origin-center print:shadow-none"
+                        className="bg-white shadow-2xl transition-transform duration-150 ease-out origin-center print:shadow-none"
                         style={{
                             // Approximate pixel width for screen display quality (297mm * 3.78 px/mm ~= 1122px)
                             width: '1123px', // Exact A4 width at 96dpi
                             height: '794px', // Exact A4 height at 96dpi
-                            transform: 'scale(0.8)', // Default visual scale for desktop
+                            transform: `scale(${zoomScale})`, // Use zoomScale state for dynamic scaling
                         }}
                     >
-                        {/* Responsive scaling wrapper for smaller screens */}
+                        {/* Print-specific styles */}
                         <style>{`
-                    @media (max-width: 1200px) {
-                        #print-area { transform: scale(0.6) !important; }
-                    }
-                    @media (max-width: 800px) {
-                        #print-area { transform: scale(0.4) !important; margin-left: -20%; }
-                    }
                      @media print {
                         #print-area { 
                             transform: none !important; 
